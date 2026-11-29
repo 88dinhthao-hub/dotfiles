@@ -91,16 +91,22 @@ mise bootstrap --force-dotfiles
 
 > **Why `--force-dotfiles`?** Fresh Linux accounts already contain a default `~/.bashrc` (and sometimes `~/.gitconfig`), and `mise` refuses to overwrite existing files with symlinks unless `--force-dotfiles` is passed. Omit `--force-dotfiles` to inspect or back up existing files manually first, or run parts separately with `mise bootstrap --only packages` and `mise dot apply`.
 
-### 7. Ensure `~/.local/bin` and Linuxbrew are on `PATH`
+### 7. Reload your shell (and `PATH` for non-Bash shells)
 
-`mise` does not add `/home/linuxbrew/.linuxbrew/bin` to your shell `PATH` automatically. Ensure your shell startup file includes:
+For **`bash`** (including new `kitty` windows/tabs), `files/bashrc` automatically adds `~/.local/bin` and Linuxbrew (`brew shellenv`) to `PATH` and activates `starship`, `mise`, and `zoxide` in the proper `PROMPT_COMMAND` order once `mise bootstrap --force-dotfiles` links `~/.bashrc`:
+
+```bash
+exec bash
+```
+
+> **Important:** Do **not** append `mise activate bash` manually with double quotes (e.g. `echo "eval \"\$(mise activate bash)\"" >> ~/.bashrc`), as an escaped `\$` inside `eval "..."` word-splits the activation script and causes `bash: export: ...: not a valid identifier` and `PROMPT_COMMAND` syntax errors. `files/bashrc` already includes `eval "$(mise activate bash)"`.
+
+If you use **`zsh`** or **`xonsh`** instead of `bash`, ensure `~/.local/bin` and Linuxbrew are added to that shell's startup file (`~/.zshrc` or `~/.xonshrc`):
 
 ```bash
 export PATH="$HOME/.local/bin:$PATH"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 ```
-
-For `bash`, add those lines to `~/.bashrc` (or `~/.profile`). For `xonsh`, add `~/.local/bin` and `/home/linuxbrew/.linuxbrew/bin` to `$PATH` in `~/.xonshrc`. Then open a new shell.
 
 ### 8. Verify everything
 
@@ -137,15 +143,29 @@ cd ~/dotfiles
 mise bootstrap packages upgrade
 ```
 
-Upgrade `kitty` later by re-running the official installer:
+Upgrade `kitty` later by re-running the official installer safely via a temporary file:
 
 ```bash
-curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
+TMP_INSTALLER="$(mktemp)" && \
+  curl -fsSL --retry 3 https://sw.kovidgoyal.net/kitty/installer.sh -o "$TMP_INSTALLER" && \
+  sh "$TMP_INSTALLER" launch=n && \
+  rm -f "$TMP_INSTALLER"
 ```
+
+---
+
+## Troubleshooting on a New Machine
+
+- **`Command 'herdr' not found` (or `starship` / `nvim` / `xonsh` missing) when opening `kitty`:**
+  - Make sure `mise bootstrap --force-dotfiles` finished the `[dotfiles]` phase so `~/.bashrc` symlinks to `files/bashrc` (check with `mise dot status -v`). Without `--force-dotfiles`, Ubuntu's default `~/.bashrc` stays in place and does not load `/home/linuxbrew/.linuxbrew/bin/brew shellenv`.
+- **`bash: export: ...: not a valid identifier` or `PROMPT_COMMAND` syntax error on shell startup:**
+  - Caused by an improperly escaped `eval "\$(mise activate bash)"` line or wrong hook order (`starship init bash` must run before `mise activate bash` and `zoxide init bash`). Re-link `files/bashrc` with `mise dot apply --force` and open a new terminal tab.
+- **`curl: (6) Could not resolve host: sw.kovidgoyal.net` during `kitty` install:**
+  - `[bootstrap.hooks.post-packages]` in `mise.toml` automatically retries DNS/network failures and falls back to GitHub (`raw.githubusercontent.com` + `github.com/kovidgoyal/kitty/releases/latest`). If a bootstrap run ever stops mid-way, re-run `mise bootstrap --force-dotfiles`.
 
 ---
 
 ## Notes on Included Config Files
 
-- `files/bashrc` currently references `/home/thao/.local/bin`, includes an escaped `eval "\$(/home/thao/.local/bin/mise activate bash)"` line from the initial commit, and does not yet include `brew shellenv`. Update `files/bashrc` if deploying to a username other than `thao` or to clean up/extend `PATH` across machines.
+- `files/bashrc` adds `~/.local/bin` and Linuxbrew (`/home/linuxbrew/.linuxbrew/bin/brew shellenv`) to `PATH`, and activates `starship`, `mise`, and `zoxide` (in that order so all `PROMPT_COMMAND` hooks are preserved).
 - `~/.gitconfig` uses `mode = "copy"` so machine-local Git settings (such as `[core] sshCommand`) do not dirty the repository. To copy edits from `~/.gitconfig` back into `files/gitconfig`, run `mise dot add ~/.gitconfig` inside `~/dotfiles`.
