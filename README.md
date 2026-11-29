@@ -31,7 +31,7 @@ This repository stores personal dotfiles under [`files/`](files/) and a [`mise.t
   sudo apt-get update && sudo apt-get install -y build-essential procps curl file git
   ```
 - SSH key configured for GitHub if cloning via `git@github.com:88dinhthao-hub/dotfiles.git` (or use the HTTPS URL).
-- *(Optional, referenced by configs)*: `JetBrainsMono Nerd Font` (used by `files/kitty/kitty.conf`) and `zoxide` (initialized in `files/bashrc`).
+- *(Optional, referenced by `files/bashrc`)*: `zoxide`.
 
 ---
 
@@ -53,7 +53,13 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 brew --version
 ```
 
-### 3. Clone the repository and trust `mise.toml`
+### 3. Install JetBrainsMono Nerd Font
+
+```bash
+brew install --cask font-jetbrains-mono-nerd-font
+```
+
+### 4. Clone the repository and trust `mise.toml`
 
 ```bash
 git clone git@github.com:88dinhthao-hub/dotfiles.git ~/dotfiles
@@ -67,7 +73,7 @@ mise trust
 mise bootstrap --from git@github.com:88dinhthao-hub/dotfiles.git --from-dir ~/dotfiles --force-dotfiles
 ```
 
-### 4. Preview the bootstrap plan (recommended)
+### 5. Preview the bootstrap plan (recommended)
 
 ```bash
 mise bootstrap plan
@@ -75,7 +81,7 @@ mise bootstrap --dry-run
 mise dot diff
 ```
 
-### 5. Run `mise bootstrap`
+### 6. Run `mise bootstrap`
 
 Install `herdr`, `xonsh`, `starship`, `neovim` via `brew` (Linux only), install `kitty` via the `post-packages` hook, and deploy `[dotfiles]`:
 
@@ -85,7 +91,7 @@ mise bootstrap --force-dotfiles
 
 > **Why `--force-dotfiles`?** Fresh Linux accounts already contain a default `~/.bashrc` (and sometimes `~/.gitconfig`), and `mise` refuses to overwrite existing files with symlinks unless `--force-dotfiles` is passed. Omit `--force-dotfiles` to inspect or back up existing files manually first, or run parts separately with `mise bootstrap --only packages` and `mise dot apply`.
 
-### 6. Ensure `~/.local/bin` and Linuxbrew are on `PATH`
+### 7. Ensure `~/.local/bin` and Linuxbrew are on `PATH`
 
 `mise` does not add `/home/linuxbrew/.linuxbrew/bin` to your shell `PATH` automatically. Ensure your shell startup file includes:
 
@@ -96,7 +102,7 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 
 For `bash`, add those lines to `~/.bashrc` (or `~/.profile`). For `xonsh`, add `~/.local/bin` and `/home/linuxbrew/.linuxbrew/bin` to `$PATH` in `~/.xonshrc`. Then open a new shell.
 
-### 7. Verify everything
+### 8. Verify everything
 
 ```bash
 cd ~/dotfiles
