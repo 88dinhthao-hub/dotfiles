@@ -1,0 +1,12 @@
+[bootstrap.packages]
+"brew:herdr" = { version = "latest", os = "linux" }
+"brew:xonsh" = { version = "latest", os = "linux" }
+"brew:starship" = { version = "latest", os = "linux" }
+"brew:neovim" = { version = "latest", os = "linux" }
+
+[dotfiles]
+"~/.bashrc" = { source = "files/bashrc", mode = "symlink" }
+"~/.zshrc" = { source = "files/zshrc", mode = "symlink" }
+"~/.gitconfig" = { source = "files/gitconfig", mode = "copy" }
+"~/.config/starship.toml" = { source = "files/starship.toml", mode = "symlink" }
+"~/.config/kitty" = { source = "files/kitty", mode = "symlink" }
