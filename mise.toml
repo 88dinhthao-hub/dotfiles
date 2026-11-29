@@ -4,6 +4,22 @@
 "brew:starship" = { version = "latest", os = "linux" }
 "brew:neovim" = { version = "latest", os = "linux" }
 
+[bootstrap.hooks.post-packages]
+description = "Install kitty on Linux via official installer"
+run = '''{% if os() == "linux" %}
+if [ ! -x "$HOME/.local/kitty.app/bin/kitty" ] && ! command -v kitty >/dev/null 2>&1; then
+  curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
+  HOME_DIR="$(readlink -f "$HOME")"
+  mkdir -p "$HOME_DIR/.local/bin" "$HOME_DIR/.local/share/applications"
+  ln -sf "$HOME_DIR/.local/kitty.app/bin/kitty" "$HOME_DIR/.local/kitty.app/bin/kitten" "$HOME_DIR/.local/bin/"
+  cp "$HOME_DIR/.local/kitty.app/share/applications/kitty.desktop" "$HOME_DIR/.local/share/applications/"
+  cp "$HOME_DIR/.local/kitty.app/share/applications/kitty-open.desktop" "$HOME_DIR/.local/share/applications/"
+  sed -i "s|Icon=kitty|Icon=$HOME_DIR/.local/kitty.app/share/icons/hicolor/256x256/apps/kitty.png|g" "$HOME_DIR/.local/share/applications/kitty"*.desktop
+  sed -i "s|Exec=kitty|Exec=$HOME_DIR/.local/kitty.app/bin/kitty|g" "$HOME_DIR/.local/share/applications/kitty"*.desktop
+fi
+{% endif %}'''
+run_windows = ""
+
 [dotfiles]
 "~/.bashrc" = { source = "files/bashrc", mode = "symlink" }
 "~/.zshrc" = { source = "files/zshrc", mode = "symlink" }

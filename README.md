@@ -9,6 +9,9 @@ This repository stores personal dotfiles under [`files/`](files/) and a [`mise.t
   - `brew:xonsh`
   - `brew:starship`
   - `brew:neovim` (`nvim`)
+- **Linux-only `kitty` hook (`[bootstrap.hooks.post-packages]`)**
+  - Runs only on Linux when `kitty` is not already installed (`curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n`).
+  - Links `kitty` and `kitten` into `~/.local/bin/` and installs `kitty.desktop` / `kitty-open.desktop` into `~/.local/share/applications/`.
 - **Dotfiles (`[dotfiles]`)**
   - `~/.bashrc` ← `files/bashrc` (`symlink`)
   - `~/.zshrc` ← `files/zshrc` (`symlink`)
@@ -16,7 +19,7 @@ This repository stores personal dotfiles under [`files/`](files/) and a [`mise.t
   - `~/.config/starship.toml` ← `files/starship.toml` (`symlink`)
   - `~/.config/kitty` ← `files/kitty` (`symlink`)
 
-> `mise`, Homebrew (`brew`), and `kitty` are installed manually before running `mise bootstrap` (no bootstrap hooks are used).
+> `mise` and Homebrew (`brew`) are installed manually before running `mise bootstrap`.
 
 ---
 
@@ -50,26 +53,7 @@ eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 brew --version
 ```
 
-### 3. Install `kitty` manually (official installer)
-
-Run the official installer from [kitty's website](https://sw.kovidgoyal.net/kitty/binary/):
-
-```bash
-curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin
-```
-
-Link `kitty` and `kitten` into `~/.local/bin` (and optionally add desktop entries on Linux):
-
-```bash
-mkdir -p ~/.local/bin ~/.local/share/applications
-ln -sf ~/.local/kitty.app/bin/kitty ~/.local/kitty.app/bin/kitten ~/.local/bin/
-cp ~/.local/kitty.app/share/applications/kitty.desktop ~/.local/share/applications/
-cp ~/.local/kitty.app/share/applications/kitty-open.desktop ~/.local/share/applications/
-sed -i "s|Icon=kitty|Icon=$(readlink -f ~)/.local/kitty.app/share/icons/hicolor/256x256/apps/kitty.png|g" ~/.local/share/applications/kitty*.desktop
-sed -i "s|Exec=kitty|Exec=$(readlink -f ~)/.local/kitty.app/bin/kitty|g" ~/.local/share/applications/kitty*.desktop
-```
-
-### 4. Clone the repository and trust `mise.toml`
+### 3. Clone the repository and trust `mise.toml`
 
 ```bash
 git clone git@github.com:88dinhthao-hub/dotfiles.git ~/dotfiles
@@ -83,7 +67,7 @@ mise trust
 mise bootstrap --from git@github.com:88dinhthao-hub/dotfiles.git --from-dir ~/dotfiles --force-dotfiles
 ```
 
-### 5. Preview the bootstrap plan (recommended)
+### 4. Preview the bootstrap plan (recommended)
 
 ```bash
 mise bootstrap plan
@@ -91,9 +75,9 @@ mise bootstrap --dry-run
 mise dot diff
 ```
 
-### 6. Run `mise bootstrap`
+### 5. Run `mise bootstrap`
 
-Install `herdr`, `xonsh`, `starship`, `neovim` via `brew` (Linux only) and deploy `[dotfiles]`:
+Install `herdr`, `xonsh`, `starship`, `neovim` via `brew` (Linux only), install `kitty` via the `post-packages` hook, and deploy `[dotfiles]`:
 
 ```bash
 mise bootstrap --force-dotfiles
@@ -101,17 +85,18 @@ mise bootstrap --force-dotfiles
 
 > **Why `--force-dotfiles`?** Fresh Linux accounts already contain a default `~/.bashrc` (and sometimes `~/.gitconfig`), and `mise` refuses to overwrite existing files with symlinks unless `--force-dotfiles` is passed. Omit `--force-dotfiles` to inspect or back up existing files manually first, or run parts separately with `mise bootstrap --only packages` and `mise dot apply`.
 
-### 7. Ensure Linuxbrew is on `PATH`
+### 6. Ensure `~/.local/bin` and Linuxbrew are on `PATH`
 
 `mise` does not add `/home/linuxbrew/.linuxbrew/bin` to your shell `PATH` automatically. Ensure your shell startup file includes:
 
 ```bash
+export PATH="$HOME/.local/bin:$PATH"
 eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
 ```
 
-For `bash`, add that line to `~/.bashrc` (or `~/.profile`). For `xonsh`, add `/home/linuxbrew/.linuxbrew/bin` to `$PATH` in `~/.xonshrc`. Then open a new shell.
+For `bash`, add those lines to `~/.bashrc` (or `~/.profile`). For `xonsh`, add `~/.local/bin` and `/home/linuxbrew/.linuxbrew/bin` to `$PATH` in `~/.xonshrc`. Then open a new shell.
 
-### 8. Verify everything
+### 7. Verify everything
 
 ```bash
 cd ~/dotfiles
@@ -149,7 +134,7 @@ mise bootstrap packages upgrade
 Upgrade `kitty` later by re-running the official installer:
 
 ```bash
-curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin
+curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
 ```
 
 ---
