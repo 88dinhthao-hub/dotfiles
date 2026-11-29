@@ -10,7 +10,7 @@ This repository stores personal dotfiles under [`files/`](files/) and a [`mise.t
   - `brew:starship`
   - `brew:neovim` (`nvim`)
 - **Linux-only `kitty` hook (`[bootstrap.hooks.post-packages]`)**
-  - Runs only on Linux when `kitty` is not already installed (`curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n`).
+  - Runs only on Linux when `kitty` is not already installed, downloading the official installer to a temp file with retries and a GitHub fallback if `sw.kovidgoyal.net` is unreachable.
   - Links `kitty` and `kitten` into `~/.local/bin/` and installs `kitty.desktop` / `kitty-open.desktop` into `~/.local/share/applications/`.
 - **Dotfiles (`[dotfiles]`)**
   - `~/.bashrc` ← `files/bashrc` (`symlink`)

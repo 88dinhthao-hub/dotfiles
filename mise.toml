@@ -8,8 +8,30 @@
 description = "Install kitty on Linux via official installer"
 run = '''{% if os() == "linux" %}
 if [ ! -x "$HOME/.local/kitty.app/bin/kitty" ] && ! command -v kitty >/dev/null 2>&1; then
-  curl -fsSL https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin launch=n
   HOME_DIR="$(readlink -f "$HOME")"
+  TMP_INSTALLER="$(mktemp)"
+  trap 'rm -f "$TMP_INSTALLER"' EXIT
+
+  CURL_OPTS="-fsSL --retry 3 --retry-delay 2 --connect-timeout 10"
+  if ! curl $CURL_OPTS https://sw.kovidgoyal.net/kitty/installer.sh -o "$TMP_INSTALLER"; then
+    echo "sw.kovidgoyal.net unreachable; falling back to GitHub for installer.sh..." >&2
+    curl $CURL_OPTS https://raw.githubusercontent.com/kovidgoyal/kitty/master/docs/installer.sh -o "$TMP_INSTALLER"
+  fi
+
+  KITTY_VERSION="$(curl $CURL_OPTS https://sw.kovidgoyal.net/kitty/current-version.txt 2>/dev/null | tr -d '[:space:]' || true)"
+  if [ -z "$KITTY_VERSION" ]; then
+    LATEST_URL="$(curl $CURL_OPTS -I -o /dev/null -w '%{url_effective}' https://github.com/kovidgoyal/kitty/releases/latest)"
+    KITTY_VERSION="${LATEST_URL##*/v}"
+    [ "$KITTY_VERSION" != "$LATEST_URL" ] || KITTY_VERSION=""
+  fi
+  if [ -z "$KITTY_VERSION" ]; then
+    echo "Failed to determine latest kitty version" >&2
+    exit 1
+  fi
+
+  sh "$TMP_INSTALLER" launch=n "dest=$HOME_DIR/.local" "installer=version-$KITTY_VERSION"
+  [ -x "$HOME_DIR/.local/kitty.app/bin/kitty" ]
+
   mkdir -p "$HOME_DIR/.local/bin" "$HOME_DIR/.local/share/applications"
   ln -sf "$HOME_DIR/.local/kitty.app/bin/kitty" "$HOME_DIR/.local/kitty.app/bin/kitten" "$HOME_DIR/.local/bin/"
   cp "$HOME_DIR/.local/kitty.app/share/applications/kitty.desktop" "$HOME_DIR/.local/share/applications/"
